@@ -77,15 +77,22 @@ fun KtvScreen(onMusicMode: () -> Unit) = KtvTheme {
             fullscreen -> Stage(engine, true, { fullscreen = it }, video, Modifier.fillMaxSize())
 
             wide -> Row(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier.weight(1.35f).fillMaxHeight().verticalScroll(rememberScrollState())
-                ) {
+                // 影片固定在上面，用掉剩下的高度；下面的控制永遠看得到。
+                val tall = this@BoxWithConstraints.maxHeight >= 600.dp
+                Column(Modifier.weight(1.35f).fillMaxHeight()) {
                     Stage(
                         engine, false, { fullscreen = it }, video,
-                        Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                        Modifier.fillMaxWidth().weight(1f)
                     )
-                    Transport(engine, { fullscreen = true }, Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
-                    Mixer(engine, Modifier.padding(24.dp))
+                    val controls: @Composable () -> Unit = {
+                        Transport(engine, { fullscreen = true }, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+                        Mixer(engine, true, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp))
+                    }
+                    if (tall) {
+                        controls()
+                    } else {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { controls() }
+                    }
                 }
                 Panel(viewModel, version, onMusicMode, Modifier.weight(1f).fillMaxHeight())
             }
@@ -102,7 +109,7 @@ fun KtvScreen(onMusicMode: () -> Unit) = KtvTheme {
                     icon = if (mixerOpen) R.drawable.ktv_queue else R.drawable.ktv_mic
                 ) { mixerOpen = !mixerOpen }
                 if (mixerOpen) {
-                    Mixer(engine, Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp))
+                    Mixer(engine, false, Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp))
                 } else {
                     Panel(viewModel, version, onMusicMode, Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp))
                 }

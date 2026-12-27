@@ -57,7 +57,7 @@ jobs:
           tag_name: v${{ steps.v.outputs.ver }}
           target_commitish: ${{ github.sha }}
           name: 歡唱點歌台 v${{ steps.v.outputs.ver }}
-          body: 下載下面的 ktv-song-app-v${{ steps.v.outputs.ver }}.apk，安裝到平板即可。
+          body: 下載下面的 ktv-song-app-v${{ steps.v.outputs.ver }}.apk，直接安裝覆蓋舊版，歌單和設定會保留。
           files: out/*.apk
       - name: 把建置紀錄放到 ci-log 分支
         if: always()

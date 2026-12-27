@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
@@ -225,9 +227,18 @@ fun Transport(engine: KtvEngine, onFullscreen: () -> Unit, modifier: Modifier = 
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 val next = queue.firstOrNull()?.song
+                val area = loop
+                val end = area?.endMs
                 Text(
-                    if (next != null) "下一首：${next.title}" else "後面還沒有點歌",
-                    color = Ktv.Soft, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    when {
+                        area != null && end == null ->
+                            "練唱起點 ${formatSeconds(area.startMs / 1000)}，唱到終點再按一次重複鍵"
+                        area != null && end != null ->
+                            "重複 ${formatSeconds(area.startMs / 1000)} 到 ${formatSeconds(end / 1000)}，再按一次停止"
+                        next != null -> "下一首：${next.title}"
+                        else -> "後面還沒有點歌"
+                    },
+                    color = if (area != null) Ktv.Amber else Ktv.Soft, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
             val liked = favorites.any { it.id == song.id }
@@ -279,14 +290,6 @@ fun Transport(engine: KtvEngine, onFullscreen: () -> Unit, modifier: Modifier = 
             ) { engine.tapLoop() }
             IconTap(R.drawable.ktv_full, "全螢幕", background = Ktv.Raised, onClick = onFullscreen)
         }
-        loop?.let { area ->
-            val end = area.endMs
-            Text(
-                if (end == null) "練唱起點 ${formatSeconds(area.startMs / 1000)}，唱到終點時再按一次重複鍵"
-                else "重複 ${formatSeconds(area.startMs / 1000)} 到 ${formatSeconds(end / 1000)}，再按一次停止",
-                color = Ktv.Amber, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)
-            )
-        }
     }
 }
 
@@ -297,78 +300,101 @@ fun sliderColors() = SliderDefaults.colors(
     inactiveTrackColor = Ktv.Line
 )
 
-/** 調音台：Key、帶唱、速度、左右聲道。 */
+/** 調音台。[compact] 時兩欄並排，高度固定，拉桿出現也不會推動影片。 */
 @Composable
-fun Mixer(engine: KtvEngine, modifier: Modifier = Modifier) {
+fun Mixer(engine: KtvEngine, compact: Boolean, modifier: Modifier = Modifier) {
     val setting by engine.setting.collectAsStateWithLifecycle()
     val supported by engine.vocalSupported.collectAsStateWithLifecycle()
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label("Key")
+    val key: @Composable (Modifier) -> Unit = { m ->
+        MixerRow("Key", m) {
             IconTap(R.drawable.ktv_minus, "降半音", background = Ktv.Raised) { engine.changeKey(-1) }
             Text(
-                formatKey(setting.key), color = Ktv.Amber, fontSize = 40.sp, fontWeight = FontWeight.Black,
+                formatKey(setting.key), color = Ktv.Amber, fontSize = 32.sp, fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f)
             )
             IconTap(R.drawable.ktv_plus, "升半音", background = Ktv.Raised) { engine.changeKey(1) }
             TextTap("原調") { engine.resetKey() }
         }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label("人聲")
-            Choices(VocalMode.entries.map { it to it.label }, setting.vocal, Modifier.weight(1f)) {
-                engine.setVocal(it)
-            }
-        }
-        if (setting.vocal == VocalMode.GUIDE) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Label("帶唱音量")
-                Slider(
-                    value = setting.guide.toFloat(),
-                    onValueChange = { engine.setGuide(it.toInt(), save = false) },
-                    onValueChangeFinished = { engine.setGuide(setting.guide, save = true) },
-                    valueRange = 5f..90f,
-                    colors = sliderColors(),
-                    modifier = Modifier.weight(1f).semantics { contentDescription = "帶唱音量" }
-                )
-                Text(
-                    "${setting.guide}%", color = Ktv.Text, fontSize = 16.sp,
-                    textAlign = TextAlign.End, modifier = Modifier.width(48.dp)
-                )
-            }
-        }
-        if (!supported) {
-            Text(
-                "這台平板不支援 AI 去人聲，請改用下面的左、右聲道切換導唱。",
-                color = Ktv.Soft, fontSize = 14.sp, lineHeight = 22.sp
-            )
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label("聲道")
-            Choices(
-                listOf(ChannelMode.STEREO to "立體聲", ChannelMode.LEFT to "左聲道", ChannelMode.RIGHT to "右聲道"),
-                setting.channel,
-                Modifier.weight(1f)
-            ) { engine.setChannel(it) }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label("速度")
+    }
+    val tempo: @Composable (Modifier) -> Unit = { m ->
+        MixerRow("速度", m) {
             IconTap(R.drawable.ktv_minus, "放慢", background = Ktv.Raised) { engine.changeTempo(-5) }
             Text(
-                "${setting.tempo}%", color = Ktv.Text, fontSize = 20.sp,
+                "${setting.tempo}%", color = Ktv.Text, fontSize = 20.sp, maxLines = 1,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
             )
             IconTap(R.drawable.ktv_plus, "加快", background = Ktv.Raised) { engine.changeTempo(5) }
             TextTap("原速") { engine.resetTempo() }
         }
-        Text("這首歌的調整會記住，下次點自動套用。", color = Ktv.Soft, fontSize = 14.sp)
+    }
+    val vocal: @Composable (Modifier) -> Unit = { m ->
+        MixerRow("人聲", m) {
+            Choices(VocalMode.entries.map { it to it.label }, setting.vocal, Modifier.weight(1f)) {
+                engine.setVocal(it)
+            }
+        }
+    }
+    val channel: @Composable (Modifier) -> Unit = { m ->
+        MixerRow("聲道", m) {
+            Choices(
+                listOf(ChannelMode.STEREO to "立體聲", ChannelMode.LEFT to "左", ChannelMode.RIGHT to "右"),
+                setting.channel,
+                Modifier.weight(1f)
+            ) { engine.setChannel(it) }
+        }
+    }
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (compact) {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                key(Modifier.weight(1f))
+                tempo(Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                vocal(Modifier.weight(1f))
+                channel(Modifier.weight(1f))
+            }
+        } else {
+            key(Modifier)
+            vocal(Modifier)
+            channel(Modifier)
+            tempo(Modifier)
+        }
+        Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.CenterStart) {
+            if (setting.vocal == VocalMode.GUIDE) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("帶唱音量", color = Ktv.Soft, fontSize = 15.sp)
+                    Slider(
+                        value = setting.guide.toFloat(),
+                        onValueChange = { engine.setGuide(it.toInt(), save = false) },
+                        onValueChangeFinished = { engine.setGuide(setting.guide, save = true) },
+                        valueRange = 5f..90f,
+                        colors = sliderColors(),
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                            .semantics { contentDescription = "帶唱音量" }
+                    )
+                    Text("${setting.guide}%", color = Ktv.Text, fontSize = 16.sp)
+                }
+            } else {
+                Text(
+                    if (supported) "這首歌的調整會記住，下次點自動套用。"
+                    else "這台平板不支援 AI 去人聲，請改用左、右聲道切換導唱。",
+                    color = Ktv.Soft, fontSize = 14.sp
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun Label(text: String) {
-    Text(text, color = Ktv.Soft, fontSize = 15.sp, maxLines = 1, modifier = Modifier.width(68.dp))
+private fun MixerRow(label: String, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(label, color = Ktv.Soft, fontSize = 15.sp, maxLines = 1, modifier = Modifier.width(36.dp))
+        content()
+    }
 }

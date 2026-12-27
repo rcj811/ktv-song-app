@@ -129,6 +129,12 @@ class AudioEffectsManager @Inject constructor(
         setTempoSemitones((12.0 * kotlin.math.ln(rate) / kotlin.math.ln(2.0)).toFloat())
     }
 
+    /** 這首歌是否已經在分離人聲；是的話切換會立刻生效。 */
+    val isGuideVocalWarm: Boolean get() = vocalRemovalProcessor.armed
+
+    /** 換到不需要分離的歌時呼叫，省電也比較不熱。 */
+    fun releaseGuideVocal() = vocalRemovalProcessor.disarm()
+
     fun setChannelMode(mode: ChannelMode) {
         channelModeProcessor.mode = mode
     }
@@ -171,6 +177,7 @@ class AudioEffectsManager @Inject constructor(
         }
         _isVocalRemovalEnabled.value = nextEnabled
         vocalRemovalProcessor.enabled = _isVocalRemovalEnabled.value
+        if (!nextEnabled) vocalRemovalProcessor.disarm()
     }
 
     fun disableVocalRemovalForBackground() {
@@ -182,11 +189,9 @@ class AudioEffectsManager @Inject constructor(
     }
 
     private fun disableVocalRemoval() {
-        if (!_isVocalRemovalEnabled.value) return
-
         _isVocalRemovalEnabled.value = false
         vocalRemovalProcessor.enabled = false
-        vocalRemovalProcessor.flush()
+        vocalRemovalProcessor.disarm()
     }
 
     fun updateIsVocalOnlyMode() {

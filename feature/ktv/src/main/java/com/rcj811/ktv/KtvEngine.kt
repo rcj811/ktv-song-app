@@ -213,6 +213,7 @@ class KtvEngine @Inject constructor(
         playback.setRepeatMode(RepeatMode.OFF)
         playback.setShuffleMode(false)
         applySetting(store.loadSetting(song.id))
+        if (!separationWanted()) effects.releaseGuideVocal()
         remember(song)
 
         val alreadyLoaded = ctrl.currentMediaItem?.mediaId == song.id &&
@@ -370,6 +371,9 @@ class KtvEngine @Inject constructor(
         if (mode != VocalMode.ORIGINAL && !vocalSupported.value) {
             say("這台平板不支援 AI 去人聲，可以改用左、右聲道")
             return
+        }
+        if (mode != VocalMode.ORIGINAL && !effects.isGuideVocalWarm && isPlaying.value) {
+            say("正在準備「${mode.label}」，約 2 秒後切換，音樂不會停")
         }
         edit { it.copy(vocal = mode) }
     }

@@ -31,7 +31,11 @@ class VocalRemovalProcessor @Inject constructor(
     private val thermalPolicy: VocalRemovalThermalPolicy
 ) : AudioProcessor {
 
-    private enum class OutputState { BYPASS, WARMUP, ACTIVE, STARVED }
+    /**
+     * 聲音一律先進延遲線，再同時存成「原聲」和「伴奏」兩份，播出前才依比例混合。
+     * 所以切換原聲、帶唱、純伴奏只是改比例，不會清空緩衝、也不會有靜音。
+     */
+    private enum class OutputState { BYPASS, FILLING, RUNNING }
 
     companion object {
         private const val TAG = "VocalRT"
@@ -61,6 +65,13 @@ class VocalRemovalProcessor @Inject constructor(
         private const val BACKEND_REQUEST = "XNNPACK"
 
         private const val MODEL_CHANNELS = 2
+
+        /** 一段處理好之前，手上還有多少聲音可以播（約 0.8 秒）。 */
+        private const val SLACK_SAMPLES = 35_000
+        private const val START_WAIT_MS = 700L
+        private const val LATE_WAIT_MS = 40L
+        private const val GAIN_RAMP_FRAMES = 1764f
+        private const val SEPARATION_RAMP_FRAMES = 4096
 
         private const val CROSSFADE_MS = 30
         private const val INFER_EMA_ALPHA = 0.1f
@@ -104,34 +115,30 @@ class VocalRemovalProcessor @Inject constructor(
             if (field == value) return
             if (value && !isSupported) {
                 field = false
-                outputState = OutputState.BYPASS
                 logPerfWarning("Vocal removal is unavailable on this device ABI")
                 return
             }
             field = value
-            processingGeneration.incrementAndGet()
-            logVocal(
-                "EVENT enabled=$value processor=$PROCESSOR_NAME modelReady=${isModelReady()} " +
-                    "canProcess=$canProcessFormat backend=Native_ONNXRuntime requested=$BACKEND_REQUEST model=$MODEL_LOG_NAME"
-            )
             if (value) {
+                armed = true
                 cancelSessionRelease()
                 ensureModelLoadingAsync()
-                outputState = OutputState.WARMUP
-                resetAdaptiveRuntimeState()
-                synchronized(inputLock) { if (::inputRing.isInitialized) inputRing.clear() }
-                synchronized(outputLock) { if (::outputRing.isInitialized) outputRing.clear() }
-            } else {
-                shouldStopProcessing = true
-                outputState = OutputState.BYPASS
-                synchronized(inputLock) { if (::inputRing.isInitialized) inputRing.clear() }
-                synchronized(outputLock) { if (::outputRing.isInitialized) outputRing.clear() }
-                crossfadeActive = false
-                crossfadePosition = 0
-                resetAdaptiveRuntimeState()
-                scheduleSessionRelease()
             }
         }
+
+    /**
+     * 開過一次帶唱後，這首歌接下來都持續分離，之後切換就能立刻反應。
+     * 換歌、進背景或過熱時才放掉。
+     */
+    @Volatile
+    var armed: Boolean = false
+        private set
+
+    fun disarm() {
+        if (enabled || !armed) return
+        armed = false
+        scheduleSessionRelease()
+    }
 
     @Volatile
     var disableVocalRemovalForThermal: (() -> Unit)? = null
@@ -233,9 +240,17 @@ class VocalRemovalProcessor @Inject constructor(
 
     private lateinit var inputRing: ByteRingBuffer
     private lateinit var outputRing: ByteRingBuffer
+    private lateinit var backingRing: ByteRingBuffer
+    private var scratchBacking = ByteArray(0)
+    private var totalInBytes = 0L
+    private var totalOutBytes = 0L
+    private var headDone = false
+    @Volatile private var started = false
+    private var lastSeparated = false
+    private var dryGain = 1f
+    private var backingGain = 0f
 
     private var outputState = OutputState.BYPASS
-    private var prevOutputState = OutputState.BYPASS
     @Volatile private var preBufferBytes = 0
 
     private var crossfadeTotalBytes = 0
@@ -380,7 +395,7 @@ class VocalRemovalProcessor @Inject constructor(
             return outputAudioFormat
         }
         setupRuntimeForFormat(inputAudioFormat)
-        outputState = if (enabled) OutputState.WARMUP else OutputState.BYPASS
+        outputState = OutputState.FILLING
         return outputAudioFormat
     }
 
@@ -399,7 +414,7 @@ class VocalRemovalProcessor @Inject constructor(
             return
         }
 
-        if (!enabled || !canProcessFormat) {
+        if (!canProcessFormat || !::outputRing.isInitialized) {
             outputState = OutputState.BYPASS
             val out = ensureOutputBuf(inputBytes)
             out.put(inputBuffer)
@@ -408,145 +423,133 @@ class VocalRemovalProcessor @Inject constructor(
             return
         }
 
-        if (!::outputRing.isInitialized || outputAudioFormat == AudioFormat.NOT_SET) {
-            inputBuffer.position(inputBuffer.limit())
+        ensureScratchCapacity(inputBytes)
+        inputBuffer.get(scratchInput, 0, inputBytes)
+        synchronized(inputLock) {
+            val written = inputRing.writeBytes(scratchInput, 0, inputBytes)
+            if (written < inputBytes) inputDroppedBytes.addAndGet((inputBytes - written).toLong())
+            totalInBytes += written
+        }
+        writeHeadIfNeeded()
+        maybeScheduleProcessing()
+
+        val latencyBytes = (chunkSamples - extractOffsetSamples + SLACK_SAMPLES).toLong() * bytesPerFrame
+        if (!started) {
+            // 還沒開始前不輸出靜音，影片會跟著等，聲音和字幕才會對齊。
+            val needed = extractOffsetBytes + processIntervalBytes
+            if (totalInBytes < latencyBytes || !awaitOutput(needed, START_WAIT_MS)) {
+                outputBuffer = AudioProcessor.EMPTY_BUFFER
+                return
+            }
+            started = true
+            outputState = OutputState.RUNNING
+        }
+
+        val wanted = (totalInBytes - latencyBytes - totalOutBytes)
+            .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        if (wanted == 0) {
             outputBuffer = AudioProcessor.EMPTY_BUFFER
             return
         }
+        awaitOutput(wanted, LATE_WAIT_MS)
+        emit(wanted)
+    }
 
-        ensureScratchCapacity(inputBytes)
-        inputBuffer.get(scratchInput, 0, inputBytes)
-
+    /** 模型每段會少掉最前面一小截，開頭這截直接用原聲補上。 */
+    private fun writeHeadIfNeeded() {
+        if (headDone) return
+        val head = ByteArray(extractOffsetBytes)
         synchronized(inputLock) {
-            var off = 0
-            while (off < inputBytes) {
-                val w = inputRing.writeBytes(scratchInput, off, inputBytes - off)
-                if (w > 0) {
-                    off += w
-                    continue
-                }
-                // Last-resort backpressure handling. Prefer keeping stream continuity over hard failure.
-                val dropped = inputRing.discard(maxOf(bytesPerFrame, processIntervalBytes / 4))
-                if (dropped <= 0) break
-                inputDroppedBytes.addAndGet(dropped.toLong())
-            }
+            if (inputRing.availableBytes() < extractOffsetBytes) return
+            inputRing.peekToArray(head, extractOffsetBytes)
         }
+        synchronized(outputLock) {
+            outputRing.writeBytes(head, 0, head.size)
+            backingRing.writeBytes(head, 0, head.size)
+        }
+        headDone = true
+    }
 
-        maybeScheduleProcessing()
+    private fun outputAvailable(): Int = synchronized(outputLock) { outputRing.availableBytes() }
 
-        prevOutputState = outputState
-        val processedAvail = synchronized(outputLock) { outputRing.availableBytes() }
-        val warmupActivationBytes = warmupActivationPreBufferBytes()
-        val starvedRecoveryBytes = starvedRecoveryPreBufferBytes()
-
-        outputState = when (outputState) {
-            OutputState.BYPASS -> OutputState.WARMUP
-            OutputState.WARMUP -> {
-                if (isModelReady() && warmup.ready(processedAvail, processIntervalBytes, inputBytes / bytesPerFrame)) {
-                    OutputState.ACTIVE
-                } else {
-                    OutputState.WARMUP
-                }
-            }
-            OutputState.ACTIVE -> {
-                if (processedAvail >= inputBytes) {
-                    activeShortfallStreak = 0
-                    OutputState.ACTIVE
-                } else {
-                    activeShortfallStreak += 1
-                    if (activeShortfallStreak >= ACTIVE_SHORTFALL_GRACE_CHUNKS) OutputState.STARVED
-                    else OutputState.ACTIVE
-                }
-            }
-            OutputState.STARVED -> {
-                if (processedAvail >= starvedRecoveryBytes) {
-                    activeShortfallStreak = 0
-                    OutputState.ACTIVE
-                } else {
-                    OutputState.STARVED
+    private fun awaitOutput(bytes: Int, timeoutMs: Long): Boolean {
+        if (outputAvailable() >= bytes) return true
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        synchronized(processingDoneLock) {
+            while (outputAvailable() < bytes) {
+                val leftMs = (deadline - System.nanoTime()) / 1_000_000L
+                if (leftMs <= 0) return false
+                try {
+                    processingDoneLock.wait(leftMs)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return false
                 }
             }
         }
+        return true
+    }
 
-        val wasActive = prevOutputState == OutputState.ACTIVE
-        val isNowActive = outputState == OutputState.ACTIVE
-        if (prevOutputState == OutputState.ACTIVE && outputState == OutputState.STARVED) {
-            starvedTransitions += 1
-            forceMaxPreBufferAfterStarve()
+    /** 取出兩份聲音，依目前的人聲比例混合後送出；比例改變時平滑過渡。 */
+    private fun emit(maxBytes: Int) {
+        ensureScratchCapacity(maxBytes)
+        if (scratchBacking.size < maxBytes) scratchBacking = ByteArray(maxBytes)
+        val bytes = synchronized(outputLock) {
+            val count = minOf(maxBytes, outputRing.availableBytes(), backingRing.availableBytes())
+            outputRing.readToArray(scratchOut, count)
+            backingRing.readToArray(scratchBacking, count)
+            count
         }
-        if (wasActive != isNowActive) {
-            logVocal(
-                "STATE from=$prevOutputState to=$outputState processor=$PROCESSOR_NAME processedAvail=$processedAvail " +
-                    "inputBytes=$inputBytes preBufferBytes=$preBufferBytes warmupBytes=$warmupActivationBytes heldFrames=${warmup.heldFrames} " +
-                    "recoveryBytes=$starvedRecoveryBytes modelReady=${isModelReady()} " +
-                    "channels=${inputAudioFormat.channelCount} avgInferMs=${avgInferMs.toInt()} " +
-                    "maxInferMs=${inferMaxMs.toInt()} starvedTransitions=$starvedTransitions"
-            )
+        if (bytes < maxBytes) outputHealth.record(maxBytes, bytes, bytesPerFrame)
+        if (bytes <= 0) {
+            outputBuffer = AudioProcessor.EMPTY_BUFFER
+            return
         }
-        if (wasActive != isNowActive) {
-            crossfadeActive = true
-            crossfadePosition = 0
-        }
-
-        if (isNowActive) {
-            val read = synchronized(outputLock) { outputRing.readToArray(scratchOut, inputBytes) }
-            if (read < inputBytes) {
-                outputHealth.record(inputBytes, read, bytesPerFrame)
-            }
-            gapFade.fill(scratchOut, read, inputBytes, prevTail, bytesPerFrame)
-        } else {
-            synchronized(outputLock) {
-                val maxBufferedWhileInactive = preBufferBytes + (processIntervalBytes * 4)
-                val excess = outputRing.availableBytes() - maxBufferedWhileInactive
-                if (excess > processIntervalBytes) {
-                    // Keep enough processed backlog to recover from STARVED/WARMUP without exposing dry audio.
-                    outputDroppedBytes.addAndGet(outputRing.discard(excess).toLong())
-                }
-            }
-            // During WARMUP/STARVED, do not expose delayed dry/original audio.
-            // Dry output sounds like vocal-removal failure to users; wait silently until processed audio is ready.
-            scratchOut.fill(0, 0, inputBytes)
-            gapFade.reset() // Transitions into and out of STARVED use the longer crossfade.
-        }
-
-        if (crossfadeActive) {
-            applyCrossfade(scratchOut, inputBytes)
-        }
-
-        savePrevTail(scratchOut, inputBytes)
-
-        val out = ensureOutputBuf(inputBytes)
-        out.put(scratchOut, 0, inputBytes)
+        totalOutBytes += bytes
+        mixForOutput(bytes)
+        val out = ensureOutputBuf(bytes)
+        out.put(scratchOut, 0, bytes)
         out.flip()
         outputBuffer = out
     }
 
-    private fun warmupActivationPreBufferBytes(): Int =
-        VocalRemovalBufferPolicy.startupBytes(processIntervalBytes, warmup.chunks)
-
-    private fun starvedRecoveryPreBufferBytes(): Int {
-        if (processIntervalBytes <= 0) return preBufferBytes
-        val minRecoveryBytes = (processIntervalBytes * STARVED_RECOVERY_MIN_X100 + 99) / 100
-        val maxRecoveryBytes = processIntervalBytes * PREBUFFER_MAX_X100 / 100
-        return minOf(maxOf(preBufferBytes, minRecoveryBytes), maxRecoveryBytes)
+    private fun mixForOutput(bytes: Int) {
+        val mix = if (enabled) mixRatio.coerceIn(0f, 1f) else 0f
+        val dryTarget = if (vocalOnlyMode) 1f else 1f - mix
+        val backingTarget = if (vocalOnlyMode) -mix else mix
+        if (dryGain == 1f && backingGain == 0f && dryTarget == 1f && backingTarget == 0f) return
+        val step = 1f / GAIN_RAMP_FRAMES
+        var offset = 0
+        while (offset + bytesPerFrame <= bytes) {
+            dryGain += (dryTarget - dryGain).coerceIn(-step, step)
+            backingGain += (backingTarget - backingGain).coerceIn(-step, step)
+            var channelOffset = 0
+            while (channelOffset < bytesPerFrame) {
+                val i = offset + channelOffset
+                val mixed = readPcm16(scratchOut, i) * dryGain + readPcm16(scratchBacking, i) * backingGain
+                writePcm16(scratchOut, i, mixed.toInt().coerceIn(-32768, 32767).toShort())
+                channelOffset += 2
+            }
+            offset += bytesPerFrame
+        }
     }
 
     override fun queueEndOfStream() {
-        if (inputEnded && !outputBuffer.hasRemaining()) {
-            outputBuffer = AudioProcessor.EMPTY_BUFFER
-            return
-        }
-
+        if (inputEnded) return
         inputEnded = true
-        val available = synchronized(outputLock) { outputRing.availableBytes() }
-        logPipe(
-            "EOS stage=vocal state=$outputState outputAvail=$available enabled=$enabled modelReady=${isModelReady()}"
-        )
-        // outputRing intentionally carries processed backlog for starvation protection.
-        // At EOS, draining that backlog exposes delayed audio from the ending track
-        // before the next track starts. Drop it instead of playing stale tail audio.
-        synchronized(outputLock) { if (::outputRing.isInitialized) outputRing.clear() }
-        outputBuffer = AudioProcessor.EMPTY_BUFFER
+        if (!canProcessFormat || !::outputRing.isInitialized) return
+        awaitProcessingStopped()
+        // 剩下不足一段的尾巴用原聲播完，最後一句才不會被切掉。
+        synchronized(inputLock) {
+            if (headDone) inputRing.discard(extractOffsetBytes)
+            val rest = ByteArray(inputRing.availableBytes())
+            inputRing.readToArray(rest, rest.size)
+            synchronized(outputLock) {
+                outputRing.writeBytes(rest, 0, rest.size)
+                backingRing.writeBytes(rest, 0, rest.size)
+            }
+        }
+        emit(outputAvailable())
     }
 
     override fun getOutput(): ByteBuffer {
@@ -556,8 +559,7 @@ class VocalRemovalProcessor @Inject constructor(
     }
 
     override fun isEnded(): Boolean {
-        return inputEnded && !outputBuffer.hasRemaining() &&
-            (!::outputRing.isInitialized || synchronized(outputLock) { outputRing.availableBytes() } == 0)
+        return inputEnded && !outputBuffer.hasRemaining()
     }
 
     override fun flush() {
@@ -572,7 +574,15 @@ class VocalRemovalProcessor @Inject constructor(
         inputEnded = false
         outputBuffer = AudioProcessor.EMPTY_BUFFER
         synchronized(inputLock) { if (::inputRing.isInitialized) inputRing.clear() }
-        synchronized(outputLock) { if (::outputRing.isInitialized) outputRing.clear() }
+        synchronized(outputLock) {
+            if (::outputRing.isInitialized) outputRing.clear()
+            if (::backingRing.isInitialized) backingRing.clear()
+        }
+        totalInBytes = 0L
+        totalOutBytes = 0L
+        headDone = false
+        started = false
+        lastSeparated = false
         crossfadeActive = false
         crossfadePosition = 0
         if (prevTail.isNotEmpty()) prevTail.fill(0)
@@ -606,7 +616,7 @@ class VocalRemovalProcessor @Inject constructor(
         lastPerfLogChunk = 0
         starvedTransitions = 0
         activeShortfallStreak = 0
-        outputState = if (enabled) OutputState.WARMUP else OutputState.BYPASS
+        outputState = OutputState.FILLING
     }
 
     override fun reset() {
@@ -734,6 +744,15 @@ class VocalRemovalProcessor @Inject constructor(
             OUTPUT_RING_INITIAL_CHUNKS * chunkBytes,
             RING_MAX_CHUNKS * chunkBytes
         )
+        backingRing = ByteRingBuffer(
+            OUTPUT_RING_INITIAL_CHUNKS * chunkBytes,
+            RING_MAX_CHUNKS * chunkBytes
+        )
+        totalInBytes = 0L
+        totalOutBytes = 0L
+        headDone = false
+        started = false
+        lastSeparated = false
 
         procStftInput = ByteBuffer.allocateDirect(chunkBytes).order(ByteOrder.nativeOrder())
         procIstftOutput = ByteBuffer.allocateDirect(chunkBytes).order(ByteOrder.nativeOrder())
@@ -932,53 +951,6 @@ class VocalRemovalProcessor @Inject constructor(
         return outputBuf
     }
 
-    private fun applyCrossfade(data: ByteArray, length: Int) {
-        val remainingFade = crossfadeTotalBytes - crossfadePosition
-        if (remainingFade <= 0) {
-            crossfadeActive = false
-            return
-        }
-        val fadeBytes = minOf(remainingFade, length)
-        val sampleCount = fadeBytes / 2
-
-        for (i in 0 until sampleCount) {
-            val globalPos = crossfadePosition + i * 2
-            val progress = globalPos.toFloat() / crossfadeTotalBytes.toFloat()
-            val idx = i * 2
-
-            val newSample = ((data[idx + 1].toInt() shl 8) or (data[idx].toInt() and 0xFF)).toShort()
-
-            val oldSample: Short = if (globalPos + 1 < prevTail.size) {
-                ((prevTail[globalPos + 1].toInt() shl 8) or (prevTail[globalPos].toInt() and 0xFF)).toShort()
-            } else {
-                0
-            }
-
-            val mixed = (oldSample.toInt() * (1f - progress) + newSample.toInt() * progress).toInt()
-                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-
-            data[idx] = (mixed and 0xFF).toByte()
-            data[idx + 1] = (mixed shr 8).toByte()
-        }
-
-        crossfadePosition += fadeBytes
-        if (crossfadePosition >= crossfadeTotalBytes) {
-            crossfadeActive = false
-            crossfadePosition = 0
-        }
-    }
-
-    private fun savePrevTail(data: ByteArray, length: Int) {
-        if (crossfadeTotalBytes <= 0 || prevTail.size < crossfadeTotalBytes) return
-        if (length >= crossfadeTotalBytes) {
-            System.arraycopy(data, length - crossfadeTotalBytes, prevTail, 0, crossfadeTotalBytes)
-        } else {
-            val shift = crossfadeTotalBytes - length
-            System.arraycopy(prevTail, length, prevTail, 0, shift)
-            System.arraycopy(data, 0, prevTail, shift, length)
-        }
-    }
-
     private fun ensureModelLoadingAsync() {
         if (!isSupported) return
         if (mdxModelHandle != 0L || modelLoading) {
@@ -1083,7 +1055,7 @@ class VocalRemovalProcessor @Inject constructor(
     private fun scheduleSessionRelease() {
         sessionReleaseTask?.cancel(false)
         sessionReleaseTask = idleScheduler.schedule({
-            if (!enabled && isModelReady()) {
+            if (!armed && isModelReady()) {
                 closeCurrentModelSession()
                 logVocal("MDX session released after ${SESSION_IDLE_TIMEOUT_SEC}s idle timeout")
             }
@@ -1096,11 +1068,13 @@ class VocalRemovalProcessor @Inject constructor(
     }
 
     private fun maybeScheduleProcessing() {
-        if (processingScheduled) return
         val hasEnough = synchronized(inputLock) { inputRing.availableBytes() >= chunkBytes }
         if (!hasEnough) return
-        processingScheduled = true
-        shouldStopProcessing = false
+        synchronized(processingDoneLock) {
+            if (processingScheduled) return
+            processingScheduled = true
+            shouldStopProcessing = false
+        }
         val gen = processingGeneration.get()
         val scheduledAtNs = System.nanoTime()
         modelProcessExecutor.execute {
@@ -1111,47 +1085,66 @@ class VocalRemovalProcessor @Inject constructor(
 
     private fun processChunksInBackground(gen: Long) {
         try {
-            val handle = nativeHandle
-            if (handle == 0L || !isModelReady()) return
-            performanceHint.ensureSessionForCurrentThread(processIntervalMs)
-
             while (!shouldStopProcessing) {
-                if (!enabled || gen != processingGeneration.get()) return
+                if (gen != processingGeneration.get()) return
                 val pcmData = pcmChunkScratch
                 synchronized(inputLock) {
                     if (inputRing.availableBytes() < chunkBytes) return
                     inputRing.peekToArray(pcmData, chunkBytes)
                 }
 
-                val ok = processChunk(handle, pcmData, processedIntervalScratch)
-                if (!ok) break
-                if (!enabled || gen != processingGeneration.get()) return
-
-                synchronized(outputLock) {
-                    var off = 0
-                    while (off < processIntervalBytes) {
-                        val w = outputRing.writeBytes(processedIntervalScratch, off, processIntervalBytes - off)
-                        if (w > 0) {
-                            off += w
-                            continue
-                        }
-                        val dropped = outputRing.discard(maxOf(bytesPerFrame, processIntervalBytes / 4))
-                        if (dropped <= 0) break
-                        outputDroppedBytes.addAndGet(dropped.toLong())
-                    }
+                val separated = shouldSeparate() && separate(pcmData)
+                if (!separated) {
+                    System.arraycopy(pcmData, extractOffsetBytes, processedIntervalScratch, 0, processIntervalBytes)
+                } else if (!lastSeparated) {
+                    fadeIntoSeparation(pcmData)
                 }
+
                 synchronized(inputLock) {
+                    synchronized(outputLock) {
+                        if (gen != processingGeneration.get()) return
+                        outputRing.writeBytes(pcmData, extractOffsetBytes, processIntervalBytes)
+                        backingRing.writeBytes(processedIntervalScratch, 0, processIntervalBytes)
+                    }
                     inputRing.discard(processIntervalBytes)
                 }
+                lastSeparated = separated
+                synchronized(processingDoneLock) { processingDoneLock.notifyAll() }
             }
         } finally {
             finalizeProcessingLoop()
         }
     }
 
+    /** 來不及算的時候，這一小段先用原聲，寧可漏一點人聲也不要斷音。 */
+    private fun shouldSeparate(): Boolean {
+        if (!armed || !isModelReady() || nativeHandle == 0L) return false
+        return !started || inferCount == 0 || bytesToMs(outputAvailable()) > avgTotalMs * 1.15f
+    }
+
+    private fun separate(pcmData: ByteArray): Boolean {
+        performanceHint.ensureSessionForCurrentThread(processIntervalMs)
+        return processChunk(nativeHandle, pcmData, processedIntervalScratch)
+    }
+
+    private fun fadeIntoSeparation(pcmData: ByteArray) {
+        val frames = minOf(SEPARATION_RAMP_FRAMES, processIntervalSamples)
+        for (frame in 0 until frames) {
+            val amount = frame.toFloat() / frames
+            var channelOffset = 0
+            while (channelOffset < bytesPerFrame) {
+                val i = frame * bytesPerFrame + channelOffset
+                val dry = readPcm16(pcmData, extractOffsetBytes + i).toFloat()
+                val backing = readPcm16(processedIntervalScratch, i).toFloat()
+                writePcm16(processedIntervalScratch, i, (dry + (backing - dry) * amount).toInt().toShort())
+                channelOffset += 2
+            }
+        }
+    }
+
     private fun finalizeProcessingLoop() {
-        processingScheduled = false
         synchronized(processingDoneLock) {
+            processingScheduled = false
             processingDoneLock.notifyAll()
         }
         if (!shouldStopProcessing) {
@@ -1233,11 +1226,11 @@ class VocalRemovalProcessor @Inject constructor(
             extractOffsetSamples,
             processIntervalSamples,
             extractOffsetBytes,
-            mixRatio.coerceIn(0f, 1f),
+            1f, // 這裡只產生伴奏，人聲比例在播出前才混。
             VOCAL_SUBTRACT_GAIN,
             MODEL_OUTPUTS_VOCAL,
             false, // Filter produces a removal component; subtract from full-band dry PCM.
-            vocalOnlyMode
+            false
         )
         val mixedInNative = outSamples == processIntervalSamples
         if (!mixedInNative) {
@@ -1364,8 +1357,8 @@ class VocalRemovalProcessor @Inject constructor(
         modelOutputConvertedToInstrumental: Boolean
     ) {
         // Fallback only: the normal path mixes in nativeComputeIstftInterval().
-        val mix = mixRatio.coerceIn(0f, 1f)
-        val outputVocalOnly = vocalOnlyMode
+        val mix = 1f
+        val outputVocalOnly = false
         val shortCount = processIntervalBytes / 2
         for (i in 0 until shortCount) {
             val ri = i * 2
