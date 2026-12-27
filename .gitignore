@@ -1,0 +1,165 @@
+/build
+**/build/
+**/build/generated/hilt/
+
+# Gradle cache files (NOT gradle/libs.versions.toml or gradle/wrapper/)
+.gradle/
+**/.gradle/**
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log Files
+*.log
+
+# oh-my-claude
+.omx/
+
+# Benchmark results (large trace files)
+benchmark-results/
+
+# Local release artifacts
+releases/
+/release/*.apk
+
+# Android Studio Navigation editor temp files
+.navigation/
+
+# Android Studio captures folder
+captures/
+
+# IntelliJ
+*.iml
+.idea/
+
+# Eclipse / Buildship project settings
+.settings/
+**/.settings/
+
+# Keystore files
+*.jks
+*.keystore
+
+# External native build folder generated in Android Studio 2.2 and later
+.externalNativeBuild
+.cxx/
+
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Freeline
+freeline.py
+freeline/
+freeline_project_description.json
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+fastlane/readme.md
+
+# Version control
+vcs.xml
+
+# lint
+lint/intermediates/
+lint/generated/
+lint/outputs/
+lint/tmp/
+
+# Compiled class files
+*.class
+
+# Dex files
+*.dex
+
+# Kotlin compiler generated files
+*.tab
+*.tab.*
+*.keystream
+*.len
+
+# Kotlin incremental compilation
+.kotlin/
+
+# Specifically ignore PlayerBottomSheetScaffold generated files
+*PlayerBottomSheetScaffoldKt$*.class
+*PlayerBottomSheetScaffoldKt$*.dex
+
+# Kapt generated files
+kapt_*
+
+# Build intermediate files
+**/build/
+feature/*/build/
+app/*/build/
+
+
+# More compiled and generated files
+*.jar
+*.tab
+*.at
+*.dex
+
+# Java compiled classes
+*.java.class
+
+# Temporary and cache files
+*.tmp
+*.bak
+*.swp
+
+# Intermediate files
+intermediate/
+temp/
+tmp/
+
+# Local model experiments
+experiments/
+experiments/**/models/
+experiments/**/downloads/
+experiments/**/.venv/
+experiments/**/results/
+
+# Legacy local model artifact; release uses media/src/main/assets/UVR_MDXNET_3_9662_dynT.onnx.
+/UVR-MDX-NET-Inst_Main_fp16_dynT.onnx
+
+# Java bytecode
+*.jar.cache
+
+# More Kotlin compiler files
+*.kotlin_module
+*.kotlin_builtins
+
+# More IDE generated files
+*.hprof
+.DS_Store
+thumbs.db
+*.stackdump
+
+# Generated Java source files (e.g. from annotation processors)
+**/generated/source/
+**/generated/ap_generated_sources/
+
+# Superpowered SDK (cloned for development)
+superpowered-sdk/
+
+# Claude Code / AI assistant files
+/.omo/
+.sisyphus/
+.claude/
+*.claude
+CLAUDE.md
+
+# Planning and report MD files (keep README*.md and library docs)
+AUDIOPROCESSOR_MIGRATION_REPORT_KO.md
+CHROME_EXTENSION_TRANSPOSE_PROMPT_KO.md
+SIGNALSMITH_INTEGRATION.md
+TODO_AUDIOPROCESSOR_MIGRATION.md
+*_PLAN.md
+# Analysis/Plan documents
+AUDIOPROCESSOR_MIGRATION_REPORT_KO.md
+CHROME_EXTENSION_TRANSPOSE_PROMPT_KO.md
+SIGNALSMITH_INTEGRATION.md
+TODO_AUDIOPROCESSOR_MIGRATION.md

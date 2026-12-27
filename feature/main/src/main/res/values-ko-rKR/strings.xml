@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="searchView_hint">Youtube 검색</string>
+    <string name="home_icon">홈</string>
+    <string name="convert_icon">변환</string>
+    <string name="library_icon">보관함</string>
+
+
+    <!-- 재생목록 및 비디오 관련 -->
+    <string name="notify_video_added_to_playlist">해당 영상이 플레이리스트에 추가되었습니다.</string>
+    <string name="add_button_text">추가</string>
+    <string name="main_playlist_title">현재 재생목록</string>
+    <string name="empty_playlist">재생목록이 비어 있습니다.</string>
+
+    <!-- 오디오 편집 관련 -->
+    <string name="pitch_text">피치</string>
+    <string name="tempo_text">템포</string>
+    <string name="pitch_minus_text">음정 1 내림. 현재 상태: %1$.1f</string>
+    <string name="pitch_initialize_text">음정 초기화. 현재 상태: %1$.1f</string>
+    <string name="pitch_plus_text">음정 1 올림. 현재 상태: %1$.1f</string>
+    <string name="tempo_plus_text">템포 1 올림. 현재 속도: %1$.2fx</string>
+    <string name="tempo_minus_text">템포 1 내림. 현재 속도: %1$.2fx</string>
+    <string name="tempo_init_text">템포 초기화. 현재 속도: %1$.2fx</string>
+    <string name="tempo_disabled_message">고품질 오디오 처리를 위해 템포 조절은 현재 제공되지 않습니다.</string>
+    <string name="player_mode_audio">오디오</string>
+    <string name="player_mode_video">비디오</string>
+    <string name="audio_adjust_title">Audio Adjust</string>
+    <string name="audio_adjust_reset">재설정</string>
+    <string name="fullscreen_mode_coming_soon">전체화면 모드는 추후 업데이트에서 제공될 예정입니다.</string>
+    <string name="player_seek_backward_feedback">↺ 5초</string>
+    <string name="player_seek_forward_feedback">5초 ↻</string>
+
+    <string name="playlist_items_count">%d개 아이템</string>
+
+    <!-- 업데이트 다이얼로그 -->
+    <string name="update_dialog_title">업데이트 알림</string>
+    <string name="update_dialog_version_info_title">버전 정보</string>
+    <string name="update_dialog_message">새로운 버전이 출시되었습니다!</string>
+    <string name="update_dialog_latest_message">현재 사용 가능한 최신 버전입니다.</string>
+    <string name="update_dialog_current_version">현재 버전: %s</string>
+    <string name="update_dialog_latest_version">최신 버전: %s</string>
+    <string name="update_dialog_update_button">업데이트</string>
+    <string name="update_dialog_ok_button">확인</string>
+    <string name="update_dialog_later_button">나중에</string>
+    <string name="update_dialog_features_title">새로운 기능</string>
+    <string name="update_dialog_whats_new">변경 사항</string>
+    <string name="update_check_failed">업데이트 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.</string>
+    <string name="update_check_latest">현재 최신 버전입니다.</string>
+    <string name="contact_mail_unavailable">이 기기에서 사용할 수 있는 메일 앱이 없습니다.</string>
+    <string name="chrome_extension_unavailable">이 기기에서 Chrome 웹 스토어를 열 수 없습니다.</string>
+
+    <!-- 재생 오류 -->
+    <string name="playback_no_streams">재생 가능한 영상과 오디오를 찾지 못했습니다.</string>
+    <string name="playback_error">재생할 수 없는 영상입니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="playback_error_skip_next">재생에 실패했습니다. 다음 영상으로 넘어갑니다.</string>
+
+    <!-- 로컬 파일 -->
+    <string name="unknown_artist">알 수 없는 아티스트</string>
+    <string name="local_search_hint">로컬 파일 검색</string>
+
+    <string name="player_show_controls">재생 컨트롤 표시</string>
+    <string name="player_seek_position">재생 위치</string>
+    <string name="player_quality_settings">화질 설정</string>
+    <string name="player_collapse">플레이어 접기</string>
+    <string name="player_previous">이전 항목</string>
+    <string name="player_next">다음 항목</string>
+    <string name="player_pause">일시정지</string>
+    <string name="player_play">재생</string>
+    <string name="player_exit_fullscreen">전체화면 종료</string>
+    <string name="player_fullscreen">전체화면</string>
+</resources>

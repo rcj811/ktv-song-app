@@ -1,0 +1,71 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12.1"
+      - id: v
+        run: echo "ver=$(sed -n 's/^projectVersionName = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+      - name: 安裝 NDK 和 CMake
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-34" > /dev/null
+      - name: 編譯 APK
+        env:
+          KTV_KEYSTORE: ${{ github.workspace }}/signing/ktv-release.p12
+          KTV_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KTV_KEYSTORE_PASS" ]; then echo "::error::缺少秘密設定 KEYSTORE_PASS"; exit 1; fi
+          set -o pipefail
+          gradle :app:assembleRelease --no-configuration-cache --console=plain 2>&1 | tee build.txt
+      - name: 錯誤摘要
+        if: failure()
+        run: |
+          grep -E "^e: |error:|FAILED|What went wrong|AAPT|Missing class" -A3 build.txt | head -80 > summary.txt || true
+          while IFS= read -r l; do echo "::error::$l"; done < <(head -10 summary.txt)
+          cat summary.txt
+      - name: 確認簽章
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk "out/ktv-song-app-v${{ steps.v.outputs.ver }}.apk"
+          T=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$T/apksigner" verify --verbose --print-certs out/*.apk | grep -E "Verified using|key size"
+          "$T/apksigner" verify --verbose out/*.apk | grep -q "v2 scheme.*true"
+          "$T/aapt2" dump badging out/*.apk | grep -E "^package|native-code|application-label:"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ktv-song-app-v${{ steps.v.outputs.ver }}
+          path: out/*.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.ver }}
+          target_commitish: ${{ github.sha }}
+          name: 歡唱點歌台 v${{ steps.v.outputs.ver }}
+          body: 下載下面的 ktv-song-app-v${{ steps.v.outputs.ver }}.apk，安裝到平板即可。
+          files: out/*.apk
+      - name: 把建置紀錄放到 ci-log 分支
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/log" && cd "$RUNNER_TEMP/log"
+          echo "${{ job.status }} ${{ github.sha }} v${{ steps.v.outputs.ver }}" > status.txt
+          cp "$GITHUB_WORKSPACE/build.txt" . 2>/dev/null || true
+          ls -l "$GITHUB_WORKSPACE"/out >> status.txt 2>/dev/null || true
+          git init -q && git checkout -q -b ci-log && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "log"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-log

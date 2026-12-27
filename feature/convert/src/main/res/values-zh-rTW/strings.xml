@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pitch_text">音高</string>
+    <string name="tempo_text">速度</string>
+    <string name="equalizer_text">等化器</string>
+    <string name="equalizer_preset">預設組合</string>
+    <string name="bass_text">低音</string>
+    <string name="loudness_enhancer_text">音量增強</string>
+    <string name="virtualizer_text">立體音效</string>
+    <string name="preset_reverb_text">殘響</string>
+</resources>

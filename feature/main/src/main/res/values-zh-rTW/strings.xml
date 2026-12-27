@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="searchView_hint">搜尋 YouTube</string>
+    <string name="home_icon">首頁</string>
+    <string name="convert_icon">音效</string>
+    <string name="library_icon">媒體庫</string>
+    <string name="notify_video_added_to_playlist">已加入歌單</string>
+    <string name="add_button_text">加入</string>
+    <string name="main_playlist_title">目前歌單</string>
+    <string name="empty_playlist">歌單是空的</string>
+    <string name="pitch_text">音高</string>
+    <string name="tempo_text">速度</string>
+    <string name="audio_adjust_title">聲音調整</string>
+    <string name="audio_adjust_reset">重設</string>
+    <string name="playlist_items_count">%d 首</string>
+    <string name="update_dialog_title">有新版本</string>
+    <string name="update_dialog_ok_button">知道了</string>
+    <string name="update_dialog_later_button">稍後</string>
+    <string name="update_dialog_update_button">更新</string>
+    <string name="update_check_failed">無法檢查更新，請稍後再試。</string>
+    <string name="update_check_latest">目前版本可以使用；新版請到下載頁查看。</string>
+    <string name="contact_mail_unavailable">這台裝置沒有郵件 App。</string>
+    <string name="playback_no_streams">這部影片沒有可以播放的格式。</string>
+    <string name="playback_error">這部影片無法播放，請檢查網路後再試。</string>
+    <string name="playback_error_skip_next">播放失敗，換下一首。</string>
+    <string name="unknown_artist">未知歌手</string>
+    <string name="local_search_hint">搜尋本機檔案</string>
+    <string name="player_show_controls">顯示控制列</string>
+    <string name="player_seek_position">播放位置</string>
+    <string name="player_quality_settings">畫質設定</string>
+    <string name="player_collapse">縮小播放器</string>
+    <string name="player_previous">上一首</string>
+    <string name="player_next">下一首</string>
+    <string name="player_pause">暫停</string>
+    <string name="player_play">播放</string>
+    <string name="player_exit_fullscreen">離開全螢幕</string>
+    <string name="player_fullscreen">全螢幕</string>
+</resources>

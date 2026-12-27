@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15100D">
+<title>手機點歌</title>
+<style>
+:root{--room:#15100D;--panel:#211914;--raised:#30251D;--line:#49392D;--text:#FBF3E9;--soft:#C7B5A3;--amber:#FFB547;--on-amber:#2B1A00}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--room);color:var(--text);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 32px}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;background:var(--raised);padding:0 16px;cursor:pointer}
+button.strong,button[aria-pressed=true]{background:var(--amber);color:var(--on-amber);font-weight:700}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.now{padding:8px 0 16px;border-bottom:1px solid var(--line)}
+.now p{margin:0;color:var(--soft);font-size:14px}
+h1{margin:0 0 12px;font-size:20px;line-height:1.5;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;margin-top:8px}
+.row>*{flex:1;min-width:0}
+.key{display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:var(--amber)}
+form{display:flex;gap:8px;margin:20px 0 8px}
+input{width:100%;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 16px}
+input::placeholder{color:var(--soft);opacity:1}
+h2{font-size:16px;margin:24px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+li img{width:80px;height:48px;object-fit:cover;border-radius:8px;background:var(--raised);flex:none}
+li div{flex:1;min-width:0}
+li b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+li small{color:var(--soft);font-size:13px}
+li button{flex:none;min-width:64px;padding:0 12px}
+.note{color:var(--soft)}
+footer{margin-top:32px;font-size:14px}
+footer a{color:var(--soft);display:inline-block;padding:12px 0}
+#say{position:fixed;left:16px;right:16px;bottom:16px;max-width:608px;margin:auto;padding:12px 20px;border-radius:12px;background:var(--text);color:var(--room)}
+</style>
+</head>
+<body>
+<main>
+  <section class="now" aria-label="正在唱">
+    <p id="status">連線中</p>
+    <h1 id="title">歡唱點歌台</h1>
+    <div class="row">
+      <button data-do="restart">重唱</button>
+      <button data-do="toggle" id="toggle">播放</button>
+      <button data-do="skip">切歌</button>
+    </div>
+    <div class="row">
+      <button data-do="key" data-step="-1" aria-label="降半音">降 Key</button>
+      <span class="key" id="key" aria-live="polite">0</span>
+      <button data-do="key" data-step="1" aria-label="升半音">升 Key</button>
+    </div>
+    <div class="row" id="vocal">
+      <button data-do="vocal" data-mode="ORIGINAL">原聲</button>
+      <button data-do="vocal" data-mode="GUIDE">帶唱</button>
+      <button data-do="vocal" data-mode="BACKING">純伴奏</button>
+    </div>
+  </section>
+  <form id="form">
+    <input id="q" type="search" placeholder="歌名或歌手" aria-label="歌名或歌手" enterkeyhint="search" autocomplete="off">
+    <button class="strong" style="flex:none">搜尋</button>
+  </form>
+  <div class="row" id="kinds">
+    <button data-kind="KTV" aria-pressed="true">KTV 伴奏</button>
+    <button data-kind="ORIGINAL">原唱 MV</button>
+    <button data-kind="ALL">全部</button>
+  </div>
+  <div class="row"><input id="by" maxlength="12" placeholder="你的名字（可以不填）" aria-label="你的名字"></div>
+  <p class="note" id="hint" hidden></p>
+  <ul id="results"></ul>
+  <h2 id="qhead">待唱</h2>
+  <ul id="queue"></ul>
+  <footer><a href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener noreferrer">喜歡這個點歌台？贊助作者</a></footer>
+</main>
+<div id="say" role="status" hidden></div>
+<script>
+const $=id=>document.getElementById(id), t=new URLSearchParams(location.search).get('t')||'';
+let kind='KTV', timer;
+try{$('by').value=localStorage.getItem('ktv-name')||''}catch(e){}
+$('by').onchange=()=>{try{localStorage.setItem('ktv-name',$('by').value)}catch(e){}};
+function say(text){$('say').textContent=text;$('say').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('say').hidden=true,2500)}
+function hint(text){$('hint').textContent=text;$('hint').hidden=!text}
+async function api(path,options){
+  const r=await fetch(path+(path.includes('?')?'&':'?')+'t='+encodeURIComponent(t),options);
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
+}
+const time=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function row(song,note,add){
+  const li=document.createElement('li'),img=document.createElement('img'),box=document.createElement('div'),
+        b=document.createElement('b'),small=document.createElement('small');
+  img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
+  if((song.thumb||'').startsWith('https://'))img.src=song.thumb;
+  b.textContent=song.title;small.textContent=note;box.append(b,small);li.append(img,box);
+  if(add){
+    const btn=document.createElement('button');btn.className='strong';btn.textContent='點歌';
+    btn.setAttribute('aria-label','點「'+song.title+'」');
+    btn.onclick=async()=>{btn.disabled=true;
+      if(await act({do:'add',song,by:$('by').value})){btn.textContent='已點';say('已加入待唱')}
+      setTimeout(()=>{btn.disabled=false;btn.textContent='點歌'},1500)};
+    li.append(btn);
+  }
+  return li;
+}
+function show(s){
+  $('title').textContent=s.current?s.current.title:'還沒有人唱歌';
+  $('status').textContent=s.current?(s.playing?'正在唱':'暫停中'):'點一首就開始';
+  $('toggle').textContent=s.playing?'暫停':'播放';
+  $('key').textContent=s.key>0?'+'+s.key:s.key<0?'−'+(-s.key):'0';
+  $('vocal').hidden=!s.vocalSupported;
+  for(const b of $('vocal').children)b.setAttribute('aria-pressed',b.dataset.mode===s.vocal);
+  $('qhead').textContent=s.queue.length?'待唱 '+s.queue.length+' 首':'待唱清單是空的';
+  $('queue').replaceChildren(...s.queue.map((x,i)=>row(x,(i+1)+'．'+(x.by?x.by+' 點的':time(x.seconds)))));
+}
+let shown='';
+function update(s){const text=JSON.stringify(s);if(text!==shown){shown=text;show(s)}}
+function lost(e){$('status').textContent=e.message==='403'?'通行碼過期，請重新掃描 QR Code':'連不到平板，請確認在同一個 Wi-Fi，而且點歌台開著'}
+async function act(command){
+  try{update(await api('/api/do',{method:'POST',body:JSON.stringify(command)}));return true}
+  catch(e){lost(e);say('沒有送出，請再試一次');return false}
+}
+document.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>act({do:b.dataset.do,step:Number(b.dataset.step||0),mode:b.dataset.mode||''}));
+let latest=0;
+async function search(){
+  const q=$('q').value.trim();if(!q)return;
+  const mine=++latest;$('q').blur();$('results').replaceChildren();hint('搜尋中');
+  try{
+    const r=await api('/api/search?kind='+kind+'&q='+encodeURIComponent(q));
+    if(mine!==latest)return;
+    $('results').replaceChildren(...r.songs.map(x=>row(x,time(x.seconds)+'　'+x.singer,true)));
+    hint(!r.ok?'搜尋失敗，請再試一次':r.songs.length?'':'沒有找到，換個寫法試試');
+  }catch(e){if(mine===latest){hint('');lost(e)}}
+}
+$('form').onsubmit=e=>{e.preventDefault();search()};
+for(const b of $('kinds').children)b.onclick=()=>{kind=b.dataset.kind;for(const x of $('kinds').children)x.setAttribute('aria-pressed',x===b);search()};
+async function poll(){if(!document.hidden){try{update(await api('/api/state'))}catch(e){lost(e)}}setTimeout(poll,3000)}
+poll();
+</script>
+</body>
+</html>

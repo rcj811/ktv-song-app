@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="Global_popular_Top100_playlist_text">各國熱門歌曲</string>
+    <string name="Recommended_playlist_text">推薦</string>
+    <string name="Type_based_playlist_text">分類</string>
+    <string name="notify_video_added_to_playlist">已加入歌單</string>
+    <string name="retry_button">再試一次</string>
+    <string name="playlist_load_error">歌單載入失敗，請檢查網路後再試。</string>
+    <string name="no_playlists_available">沒有歌單</string>
+    <string name="ready_to_load">準備載入歌單</string>
+</resources>

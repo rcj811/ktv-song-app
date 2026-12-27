@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">歡唱點歌台</string>
+    <string name="music_mode">音樂模式</string>
+    <color name="ktv_room">#15100D</color>
+    <style name="Theme.Ktv" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ktv_room</item>
+        <item name="android:statusBarColor">@color/ktv_room</item>
+        <item name="android:navigationBarColor">@color/ktv_room</item>
+    </style>
+</resources>
