@@ -1,0 +1,510 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+Type-safe project accessors is an incubating feature.
+> Task :build-logic:convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:convention:pluginDescriptors
+> Task :build-logic:convention:processResources
+
+> Task :build-logic:convention:compileKotlin
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/build-logic/convention/src/main/java/com/example/convention/Kotlin.kt:43:9 'kotlinOptions(KotlinJvmOptionsDeprecated /* = KotlinJvmOptions */.() -> Unit): Unit' is deprecated. Please migrate to the compilerOptions DSL. More details are here: https://kotl.in/u1r8ln
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/build-logic/convention/src/main/java/com/example/convention/MediaConvention.kt:8:5 Parameter 'commonExtension' is never used
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/build-logic/convention/src/main/java/com/example/convention/NetworkConvention.kt:8:5 Parameter 'commonExtension' is never used
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/build-logic/convention/src/main/java/com/example/convention/RoomConvention.kt:12:5 Parameter 'commonExtension' is never used
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/build-logic/convention/src/main/java/com/example/convention/ViewModelConvention.kt:8:5 Parameter 'commonExtension' is never used
+
+> Task :build-logic:convention:compileJava NO-SOURCE
+> Task :build-logic:convention:classes
+> Task :build-logic:convention:jar
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :audio-effect:preBuild UP-TO-DATE
+> Task :audio-effect:preReleaseBuild UP-TO-DATE
+> Task :audio-effect:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :audio-effect:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :audio-effect:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :audio-effect:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :audio-effect:mergeReleaseJniLibFolders
+> Task :media:preBuild UP-TO-DATE
+> Task :media:preReleaseBuild UP-TO-DATE
+> Task :media:mergeReleaseJniLibFolders
+> Task :media:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:data:preBuild UP-TO-DATE
+> Task :core:data:preReleaseBuild UP-TO-DATE
+> Task :media:copyReleaseJniLibsProjectOnly
+> Task :core:data:mergeReleaseJniLibFolders
+> Task :core:data:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:data:copyReleaseJniLibsProjectOnly
+> Task :core:domain:preBuild UP-TO-DATE
+> Task :core:domain:preReleaseBuild UP-TO-DATE
+> Task :core:domain:mergeReleaseJniLibFolders
+> Task :core:domain:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:ui:preBuild UP-TO-DATE
+> Task :core:ui:preReleaseBuild UP-TO-DATE
+> Task :core:domain:copyReleaseJniLibsProjectOnly
+> Task :audio-effect:mergeReleaseNativeLibs
+> Task :core:ui:mergeReleaseJniLibFolders
+> Task :core:ui:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:utils:preBuild UP-TO-DATE
+> Task :core:utils:preReleaseBuild UP-TO-DATE
+> Task :core:ui:copyReleaseJniLibsProjectOnly
+> Task :core:utils:mergeReleaseJniLibFolders
+> Task :core:utils:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:convert:preBuild UP-TO-DATE
+> Task :core:utils:copyReleaseJniLibsProjectOnly
+> Task :feature:convert:preReleaseBuild UP-TO-DATE
+> Task :feature:convert:mergeReleaseJniLibFolders
+> Task :feature:convert:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:home:preBuild UP-TO-DATE
+> Task :feature:convert:copyReleaseJniLibsProjectOnly
+> Task :feature:home:preReleaseBuild UP-TO-DATE
+> Task :feature:home:mergeReleaseJniLibFolders
+> Task :feature:home:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:ktv:preBuild UP-TO-DATE
+> Task :feature:ktv:preReleaseBuild UP-TO-DATE
+> Task :feature:home:copyReleaseJniLibsProjectOnly
+> Task :feature:ktv:mergeReleaseJniLibFolders
+> Task :feature:ktv:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:library:preBuild UP-TO-DATE
+> Task :feature:library:preReleaseBuild UP-TO-DATE
+> Task :feature:ktv:copyReleaseJniLibsProjectOnly
+> Task :feature:library:mergeReleaseJniLibFolders
+> Task :audio-effect:copyReleaseJniLibsProjectOnly
+> Task :feature:library:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:main:preBuild UP-TO-DATE
+> Task :feature:library:copyReleaseJniLibsProjectOnly
+> Task :feature:main:preReleaseBuild UP-TO-DATE
+> Task :feature:main:mergeReleaseJniLibFolders
+> Task :feature:main:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:main:copyReleaseJniLibsProjectOnly
+> Task :audio-effect:prepareReleaseArtProfile
+> Task :media:prepareReleaseArtProfile
+> Task :core:data:prepareReleaseArtProfile
+> Task :core:domain:prepareReleaseArtProfile
+> Task :core:ui:prepareReleaseArtProfile
+> Task :core:utils:prepareReleaseArtProfile
+> Task :feature:convert:prepareReleaseArtProfile
+> Task :feature:home:prepareReleaseArtProfile
+> Task :app:mergeReleaseNativeLibs
+> Task :feature:ktv:prepareReleaseArtProfile
+> Task :feature:library:prepareReleaseArtProfile
+> Task :feature:main:prepareReleaseArtProfile
+> Task :core:data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:mergeReleaseArtProfile
+> Task :core:data:generateReleaseBuildConfig
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so, libonnxruntime.so, libsignalsmith_audio.so, libvocal_removal_native.so.
+
+> Task :core:data:generateReleaseResValues
+> Task :core:data:generateReleaseResources
+> Task :app:extractReleaseNativeSymbolTables
+> Task :core:data:packageReleaseResources
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :core:domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:domain:generateReleaseBuildConfig
+> Task :core:domain:generateReleaseResValues
+> Task :core:domain:generateReleaseResources
+> Task :core:domain:packageReleaseResources
+> Task :core:utils:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:utils:generateReleaseBuildConfig
+> Task :core:utils:generateReleaseResValues
+> Task :core:domain:parseReleaseLocalResources
+> Task :core:data:parseReleaseLocalResources
+> Task :core:utils:generateReleaseResources
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :core:domain:generateReleaseRFile
+> Task :core:data:generateReleaseRFile
+> Task :core:utils:packageReleaseResources
+> Task :core:utils:javaPreCompileRelease
+> Task :core:utils:parseReleaseLocalResources
+> Task :core:domain:javaPreCompileRelease
+> Task :core:utils:generateReleaseRFile
+> Task :core:data:javaPreCompileRelease
+> Task :audio-effect:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :audio-effect:generateReleaseBuildConfig
+> Task :audio-effect:generateReleaseResValues
+> Task :audio-effect:generateReleaseResources
+> Task :audio-effect:packageReleaseResources
+> Task :audio-effect:parseReleaseLocalResources
+> Task :audio-effect:javaPreCompileRelease
+> Task :media:generateReleaseResValues
+> Task :audio-effect:generateReleaseRFile
+> Task :media:generateReleaseResources
+> Task :media:packageReleaseResources
+> Task :media:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :media:generateReleaseBuildConfig
+> Task :media:parseReleaseLocalResources
+> Task :media:javaPreCompileRelease
+> Task :core:ui:generateReleaseResValues
+> Task :media:generateReleaseRFile
+> Task :core:ui:generateReleaseResources
+> Task :core:ui:packageReleaseResources
+> Task :core:ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui:generateReleaseBuildConfig
+> Task :feature:convert:generateReleaseResValues
+> Task :core:ui:javaPreCompileRelease
+> Task :feature:convert:generateReleaseResources
+> Task :core:ui:parseReleaseLocalResources
+> Task :feature:convert:packageReleaseResources
+> Task :feature:convert:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:convert:generateReleaseBuildConfig
+> Task :core:ui:generateReleaseRFile
+> Task :feature:convert:parseReleaseLocalResources
+> Task :feature:convert:javaPreCompileRelease
+> Task :feature:home:generateReleaseResValues
+> Task :feature:convert:generateReleaseRFile
+> Task :feature:home:generateReleaseResources
+> Task :feature:home:packageReleaseResources
+> Task :feature:home:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:home:parseReleaseLocalResources
+> Task :feature:home:generateReleaseBuildConfig
+> Task :feature:home:generateReleaseRFile
+> Task :feature:library:generateReleaseResValues
+> Task :feature:home:javaPreCompileRelease
+> Task :feature:library:generateReleaseResources
+> Task :feature:library:packageReleaseResources
+> Task :feature:library:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:library:generateReleaseBuildConfig
+> Task :feature:library:parseReleaseLocalResources
+> Task :feature:library:javaPreCompileRelease
+> Task :feature:main:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:library:generateReleaseRFile
+> Task :feature:main:generateReleaseBuildConfig
+> Task :feature:main:generateReleaseResValues
+> Task :feature:main:generateReleaseResources
+> Task :feature:main:packageReleaseResources
+> Task :feature:ktv:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:main:javaPreCompileRelease
+> Task :feature:ktv:generateReleaseBuildConfig
+> Task :feature:ktv:generateReleaseResValues
+> Task :feature:main:parseReleaseLocalResources
+> Task :feature:ktv:generateReleaseResources
+> Task :feature:main:generateReleaseRFile
+> Task :feature:ktv:packageReleaseResources
+> Task :feature:ktv:parseReleaseLocalResources
+> Task :feature:ktv:javaPreCompileRelease
+> Task :feature:ktv:generateReleaseRFile
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :audio-effect:writeReleaseAarMetadata
+> Task :media:writeReleaseAarMetadata
+> Task :core:data:writeReleaseAarMetadata
+> Task :core:domain:writeReleaseAarMetadata
+> Task :core:ui:writeReleaseAarMetadata
+> Task :core:utils:writeReleaseAarMetadata
+> Task :feature:convert:writeReleaseAarMetadata
+> Task :feature:home:writeReleaseAarMetadata
+> Task :feature:ktv:writeReleaseAarMetadata
+> Task :feature:library:writeReleaseAarMetadata
+> Task :feature:main:writeReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :audio-effect:extractDeepLinksRelease
+> Task :media:extractDeepLinksRelease
+> Task :core:utils:compileReleaseKotlin
+> Task :media:processReleaseManifest
+> Task :app:mergeReleaseResources
+> Task :audio-effect:processReleaseManifest
+> Task :core:utils:compileReleaseJavaWithJavac
+> Task :core:utils:mergeReleaseGeneratedProguardFiles
+> Task :core:utils:exportReleaseConsumerProguardFiles
+> Task :core:utils:bundleLibRuntimeToJarRelease
+> Task :core:utils:bundleLibCompileToJarRelease
+> Task :core:data:extractDeepLinksRelease
+> Task :core:domain:extractDeepLinksRelease
+> Task :core:data:processReleaseManifest
+> Task :core:ui:extractDeepLinksRelease
+> Task :core:domain:processReleaseManifest
+> Task :core:utils:extractDeepLinksRelease
+> Task :core:ui:processReleaseManifest
+> Task :audio-effect:kaptGenerateStubsReleaseKotlin
+> Task :core:utils:processReleaseManifest
+> Task :feature:convert:extractDeepLinksRelease
+> Task :feature:home:extractDeepLinksRelease
+> Task :feature:convert:processReleaseManifest
+> Task :feature:home:processReleaseManifest
+> Task :feature:ktv:extractDeepLinksRelease
+> Task :feature:library:extractDeepLinksRelease
+> Task :feature:ktv:processReleaseManifest
+> Task :feature:main:extractDeepLinksRelease
+> Task :feature:library:processReleaseManifest
+> Task :feature:main:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:extractProguardFiles
+> Task :core:utils:processReleaseJavaRes
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseManifestForPackage
+
+> Task :audio-effect:kaptReleaseKotlin
+warning: The following options were not recognized by any processor: '[dagger.fastInit, dagger.hilt.android.internal.disableAndroidSuperclassValidation, dagger.hilt.android.internal.projectType, dagger.hilt.internal.useAggregatingRootProcessor, kapt.kotlin.generated]'
+
+> Task :audio-effect:compileReleaseKotlin NO-SOURCE
+> Task :audio-effect:compileReleaseJavaWithJavac
+> Task :audio-effect:processReleaseJavaRes NO-SOURCE
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :audio-effect:mergeReleaseShaders
+> Task :audio-effect:compileReleaseShaders NO-SOURCE
+> Task :audio-effect:generateReleaseAssets UP-TO-DATE
+> Task :audio-effect:packageReleaseAssets
+> Task :audio-effect:transformReleaseClassesWithAsm
+> Task :media:mergeReleaseShaders
+> Task :audio-effect:bundleLibRuntimeToJarRelease
+> Task :audio-effect:bundleLibCompileToJarRelease
+> Task :audio-effect:mergeReleaseGeneratedProguardFiles
+> Task :audio-effect:exportReleaseConsumerProguardFiles
+> Task :media:compileReleaseShaders NO-SOURCE
+> Task :media:generateReleaseAssets UP-TO-DATE
+> Task :media:packageReleaseAssets
+> Task :core:data:mergeReleaseShaders
+> Task :core:data:compileReleaseShaders NO-SOURCE
+> Task :core:data:generateReleaseAssets UP-TO-DATE
+> Task :core:data:packageReleaseAssets
+> Task :core:domain:mergeReleaseShaders
+> Task :core:domain:compileReleaseShaders NO-SOURCE
+> Task :core:domain:generateReleaseAssets UP-TO-DATE
+> Task :core:domain:packageReleaseAssets
+> Task :core:ui:mergeReleaseShaders
+> Task :core:ui:compileReleaseShaders NO-SOURCE
+> Task :core:ui:generateReleaseAssets UP-TO-DATE
+> Task :core:ui:packageReleaseAssets
+> Task :core:utils:mergeReleaseShaders
+> Task :core:utils:compileReleaseShaders NO-SOURCE
+> Task :core:utils:generateReleaseAssets UP-TO-DATE
+> Task :core:utils:packageReleaseAssets
+> Task :feature:convert:mergeReleaseShaders
+> Task :feature:convert:compileReleaseShaders NO-SOURCE
+> Task :feature:convert:generateReleaseAssets UP-TO-DATE
+> Task :feature:convert:packageReleaseAssets
+> Task :feature:home:mergeReleaseShaders
+> Task :feature:home:compileReleaseShaders NO-SOURCE
+> Task :feature:home:generateReleaseAssets UP-TO-DATE
+> Task :feature:home:packageReleaseAssets
+> Task :feature:ktv:mergeReleaseShaders
+> Task :feature:ktv:compileReleaseShaders NO-SOURCE
+> Task :feature:ktv:generateReleaseAssets UP-TO-DATE
+> Task :feature:ktv:packageReleaseAssets
+> Task :feature:library:mergeReleaseShaders
+> Task :feature:library:compileReleaseShaders NO-SOURCE
+> Task :feature:library:generateReleaseAssets UP-TO-DATE
+> Task :feature:library:packageReleaseAssets
+> Task :feature:main:mergeReleaseShaders
+> Task :feature:main:compileReleaseShaders NO-SOURCE
+> Task :feature:main:generateReleaseAssets UP-TO-DATE
+> Task :feature:main:packageReleaseAssets
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processApplicationManifestReleaseForBundle
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+
+> Task :core:domain:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :app:bundleReleaseResources
+
+> Task :core:domain:kaptReleaseKotlin
+warning: The following options were not recognized by any processor: '[room.internal.schemaInput, room.internal.schemaOutput, kapt.kotlin.generated]'
+
+> Task :app:compressReleaseAssets
+
+> Task :core:domain:compileReleaseKotlin
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/core/domain/src/main/java/com/example/domain/usecase/SelectStreamUseCase.kt:27:82 'field isVideoOnly: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/core/domain/src/main/java/com/example/domain/usecase/SelectStreamUseCase.kt:35:83 'field isVideoOnly: Boolean' is deprecated. Deprecated in Java.
+
+> Task :core:domain:compileReleaseJavaWithJavac
+> Task :core:domain:copyRoomSchemas NO-SOURCE
+> Task :core:domain:mergeReleaseGeneratedProguardFiles
+> Task :core:domain:bundleLibRuntimeToJarRelease
+> Task :core:domain:bundleLibCompileToJarRelease
+> Task :core:domain:exportReleaseConsumerProguardFiles
+> Task :core:domain:processReleaseJavaRes
+
+> Task :core:data:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :media:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :core:data:kaptReleaseKotlin
+> Task :media:kaptReleaseKotlin
+
+> Task :core:data:compileReleaseKotlin
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/core/data/src/main/java/com/example/data/newpipe/downloader/NewPipeDownloader.kt:28:54 'fun create(contentType: MediaType?, content: ByteArray, offset: Int = ..., byteCount: Int = ...): RequestBody' is deprecated. Moved to extension function. Put the 'content' argument first to fix Java.
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/core/data/src/main/java/com/example/data/newpipe/utils/NewPipeUtil.kt:19:13 Identity equality for arguments of types 'kotlin.Int' and 'kotlin.Int' is deprecated.
+
+> Task :core:data:compileReleaseJavaWithJavac
+> Task :core:data:copyRoomSchemas NO-SOURCE
+> Task :core:data:processReleaseJavaRes
+> Task :core:data:transformReleaseClassesWithAsm
+> Task :core:data:mergeReleaseGeneratedProguardFiles
+> Task :core:data:exportReleaseConsumerProguardFiles
+> Task :core:data:bundleLibCompileToJarRelease
+> Task :core:data:bundleLibRuntimeToJarRelease
+
+> Task :media:compileReleaseKotlin
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/media/src/main/java/com/example/media/CustomMediaSourceFactory.kt:79:29 'static field TYPE_OTHER: Int' is deprecated. Deprecated in Java.
+
+> Task :media:compileReleaseJavaWithJavac
+> Task :media:processReleaseJavaRes
+> Task :media:transformReleaseClassesWithAsm
+> Task :media:mergeReleaseGeneratedProguardFiles
+> Task :media:bundleLibRuntimeToJarRelease
+> Task :media:bundleLibCompileToJarRelease
+> Task :media:exportReleaseConsumerProguardFiles
+
+> Task :feature:ktv:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :core:ui:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :feature:ktv:kaptReleaseKotlin
+> Task :core:ui:kaptReleaseKotlin
+
+> Task :core:ui:compileReleaseKotlin
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/core/ui/src/main/java/com/example/ui/screen/channel/ChannelScreen.kt:163:52 'fun Indicator(modifier: Modifier = ..., height: Dp = ..., color: Color = ...): Unit' is deprecated. Use SecondaryIndicator instead.
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/core/ui/src/main/java/com/example/ui/screen/channel/items/ChannelHeader.kt:151:40 'fun Indicator(modifier: Modifier = ..., height: Dp = ..., color: Color = ...): Unit' is deprecated. Use SecondaryIndicator instead.
+
+> Task :core:ui:compileReleaseJavaWithJavac
+> Task :feature:ktv:compileReleaseKotlin
+> Task :core:ui:transformReleaseClassesWithAsm
+> Task :feature:ktv:compileReleaseJavaWithJavac
+> Task :core:ui:mergeReleaseGeneratedProguardFiles
+> Task :core:ui:bundleLibCompileToJarRelease
+> Task :core:ui:bundleLibRuntimeToJarRelease
+> Task :core:ui:exportReleaseConsumerProguardFiles
+> Task :feature:ktv:transformReleaseClassesWithAsm
+> Task :feature:ktv:mergeReleaseGeneratedProguardFiles
+> Task :feature:ktv:exportReleaseConsumerProguardFiles
+> Task :feature:ktv:bundleLibCompileToJarRelease
+> Task :feature:ktv:bundleLibRuntimeToJarRelease
+> Task :core:ui:processReleaseJavaRes
+> Task :feature:ktv:processReleaseJavaRes
+
+> Task :feature:home:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :feature:convert:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :feature:library:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :feature:home:kaptReleaseKotlin
+> Task :feature:convert:kaptReleaseKotlin
+> Task :feature:library:kaptReleaseKotlin
+> Task :feature:home:compileReleaseKotlin
+> Task :feature:home:compileReleaseJavaWithJavac
+> Task :feature:home:processReleaseJavaRes
+> Task :feature:home:transformReleaseClassesWithAsm
+> Task :feature:home:bundleLibCompileToJarRelease
+> Task :feature:home:bundleLibRuntimeToJarRelease
+> Task :feature:home:mergeReleaseGeneratedProguardFiles
+> Task :feature:home:exportReleaseConsumerProguardFiles
+> Task :feature:library:compileReleaseKotlin
+> Task :feature:library:compileReleaseJavaWithJavac
+> Task :feature:library:processReleaseJavaRes
+> Task :feature:library:transformReleaseClassesWithAsm
+> Task :feature:convert:compileReleaseKotlin
+> Task :feature:library:mergeReleaseGeneratedProguardFiles
+> Task :feature:library:bundleLibCompileToJarRelease
+> Task :feature:library:bundleLibRuntimeToJarRelease
+> Task :feature:convert:compileReleaseJavaWithJavac
+> Task :feature:library:exportReleaseConsumerProguardFiles
+> Task :feature:convert:processReleaseJavaRes
+> Task :feature:convert:transformReleaseClassesWithAsm
+> Task :feature:convert:bundleLibCompileToJarRelease
+> Task :feature:convert:mergeReleaseGeneratedProguardFiles
+> Task :feature:convert:bundleLibRuntimeToJarRelease
+> Task :feature:convert:exportReleaseConsumerProguardFiles
+
+> Task :feature:main:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :feature:main:kaptReleaseKotlin
+
+> Task :feature:main:compileReleaseKotlin
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/feature/main/src/main/java/com/example/main/components/appbar/MainAppBar.kt:216:5 'fun SearchBar(query: String, onQueryChange: (String) -> Unit, onSearch: (String) -> Unit, active: Boolean, onActiveChange: (Boolean) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., placeholder: @Composable() ComposableFunction0<Unit>? = ..., leadingIcon: @Composable() ComposableFunction0<Unit>? = ..., trailingIcon: @Composable() ComposableFunction0<Unit>? = ..., shape: Shape = ..., colors: SearchBarColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ..., windowInsets: WindowInsets = ..., interactionSource: MutableInteractionSource? = ..., content: @Composable() ComposableFunction1<ColumnScope, Unit>): Unit' is deprecated. Use overload which takes inputField as a parameter.
+w: file:///home/runner/work/ktv-song-app/ktv-song-app/feature/main/src/main/java/com/example/main/components/appbar/MainAppBar.kt:251:36 'fun colors(containerColor: Color = ..., dividerColor: Color = ..., inputFieldColors: TextFieldColors = ...): SearchBarColors' is deprecated. Search bars now take the input field as a parameter. `inputFieldColors` should be passed explicitly to the input field. This parameter will be removed in a future version of the library.
+
+> Task :feature:main:compileReleaseJavaWithJavac
+> Task :feature:main:processReleaseJavaRes
+> Task :feature:main:transformReleaseClassesWithAsm
+> Task :feature:main:mergeReleaseGeneratedProguardFiles
+> Task :feature:main:exportReleaseConsumerProguardFiles
+> Task :feature:main:bundleLibCompileToJarRelease
+> Task :feature:main:bundleLibRuntimeToJarRelease
+
+> Task :app:kaptGenerateStubsReleaseKotlin
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+
+> Task :app:kaptReleaseKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:hiltAggregateDepsRelease
+> Task :app:hiltJavaCompileRelease
+> Task :app:processReleaseJavaRes
+> Task :app:transformReleaseClassesWithAsm
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseJavaResource
+> Task :app:minifyReleaseWithR8
+
+> Task :app:l8DexDesugarLibRelease
+Info: Proguard configuration rule does not match anything: `-keepclassmembers class j$.util.concurrent.ConcurrentHashMap$TreeBin {
+  int lockState;
+}`
+Info: Proguard configuration rule does not match anything: `-keepclassmembers class j$.util.concurrent.ConcurrentHashMap {
+  int sizeCtl;
+  int transferIndex;
+  long baseCount;
+  int cellsBusy;
+}`
+Info: Proguard configuration rule does not match anything: `-keepclassmembers class j$.util.concurrent.ConcurrentHashMap$CounterCell {
+  long value;
+}`
+Info: Proguard configuration rule does not match anything: `-keepclassmembers class j$.util.IntSummaryStatistics {
+  long count;
+  long sum;
+  int min;
+  int max;
+}`
+Info: Proguard configuration rule does not match anything: `-keepclassmembers class j$.util.LongSummaryStatistics {
+  long count;
+  long sum;
+  long min;
+  long max;
+}`
+Info: Proguard configuration rule does not match anything: `-keepclassmembers class j$.util.DoubleSummaryStatistics {
+  long count;
+  double sum;
+  double min;
+  double max;
+}`
+
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798379628750.json
+
+BUILD SUCCESSFUL in 3m 28s
+332 actionable tasks: 332 executed

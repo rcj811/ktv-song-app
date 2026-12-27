@@ -1,0 +1,3 @@
+success 3a9f4168fef85488ed2454968e80f3105cdc274b v1.0.1
+total 56196
+-rw-r--r-- 1 runner runner 57544136 Dec 27 13:57 ktv-song-app-v1.0.1.apk
