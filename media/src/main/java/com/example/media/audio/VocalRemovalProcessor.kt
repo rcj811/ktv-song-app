@@ -903,8 +903,8 @@ class VocalRemovalProcessor @Inject constructor(
                 "post:${lastPostMs.toInt()} " +
                 "budgetMs=${processIntervalMs.toInt()} rtf=${String.format(Locale.US, "%.2f", rtf)} " +
                 "totalRtf=${String.format(Locale.US, "%.2f", totalRtf)} queuePhase=before_publish " +
-                "scheduleWaitMs=${lastScheduleWaitMs.toInt()} startupTargetMs=${bytesToMs(warmupActivationPreBufferBytes()).toInt()} " +
-                "recoveryTargetMs=${bytesToMs(starvedRecoveryPreBufferBytes()).toInt()} " +
+                "scheduleWaitMs=${lastScheduleWaitMs.toInt()} startupTargetMs=0 " +
+                "recoveryTargetMs=0 " +
                 "shortfallEvents=${health.shortfallEvents} missingOutputMs=$missingMs " +
                 "maxMissingFrames=${health.maxMissingFrames} inputDroppedBytes=${inputDroppedBytes.get()} " +
                 "outputDroppedBytes=${outputDroppedBytes.get()} " +
